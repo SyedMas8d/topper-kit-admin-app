@@ -125,6 +125,10 @@ export function DocumentPage() {
 
       {error && <Notice tone="error">{error}</Notice>}
       {note && <Notice tone="ok">{note}</Notice>}
+      {doc.subject === 'MATHEMATICS' && !paper && (
+        // Questions still shown as a printed picture, resolved by hand (the question only).
+        <a className="small" href={`/documents/${doc.id}/printed`}>Resolve printed questions (show as text, or keep the picture) →</a>
+      )}
 
       <div className="steps">
         {reading?.reads_from_image && (

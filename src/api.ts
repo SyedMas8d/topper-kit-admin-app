@@ -154,6 +154,16 @@ export type ParentAccount = {
 };
 export type ParentsPage = { total: number; page: number; page_size: number; parents: ParentAccount[] };
 
+// A Mathematics question still shown as printed (or resolved by hand): why, the reader's text,
+// and the fix if any.
+export type QuestionOption = { label: string; text: string };
+export type PrintedQuestion = {
+  question_id: string; chapter: number; kind: string; printed_page: number | null; image_path: string | null;
+  why: string; reading: string; reading_options: QuestionOption[];
+  fix: { action: 'text' | 'image'; text: string; options: QuestionOption[] } | null;
+};
+export type QuestionFixIn = { action: 'text' | 'image'; text?: string; options?: QuestionOption[] };
+
 // Reading a book from its page images (Tamil-medium books), and checking each page.
 export type Doubt = {
   at: number; // word index
@@ -295,6 +305,15 @@ export const api = {
     call<{ page: number; checked: boolean }>(`/api/v1/admin/documents/${id}/pages/${page}`, {
       method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ words }),
     }),
+  // A Mathematics book's printed questions, resolved by hand: the QUESTION only (text, choices),
+  // never an answer.
+  printedQuestions: (id: string) => call<PrintedQuestion[]>(`/api/v1/admin/documents/${id}/printed-questions`),
+  fixQuestion: (id: string, questionId: string, body: QuestionFixIn) =>
+    call<PrintedQuestion>(`/api/v1/admin/documents/${id}/printed-questions/${encodeURIComponent(questionId)}`, {
+      method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+    }),
+  undoQuestionFix: (id: string, questionId: string) =>
+    call<void>(`/api/v1/admin/documents/${id}/printed-questions/${encodeURIComponent(questionId)}`, { method: 'DELETE' }),
   // A left-out question added by hand, or accepted as left out; or the fix undone. Each returns
   // the book's report as it now stands.
   saveManualQuestion: (id: string, questionId: string, body: ManualQuestion) =>
