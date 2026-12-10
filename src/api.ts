@@ -154,6 +154,11 @@ export type ParentAccount = {
 };
 export type ParentsPage = { total: number; page: number; page_size: number; parents: ParentAccount[] };
 
+// The grid of boards and classes: which are ticked (none: those with a published book are
+// offered), and which have a textbook, published or only uploaded.
+export type BoardClass = { board: string; class_level: string };
+export type Enrolment = { boards: string[]; classes: string[]; ticked: BoardClass[]; published: BoardClass[]; uploaded: BoardClass[] };
+
 // A Mathematics question still shown as printed (or resolved by hand): why, the reader's text,
 // and the fix if any.
 export type QuestionOption = { label: string; text: string };
@@ -305,6 +310,10 @@ export const api = {
     call<{ page: number; checked: boolean }>(`/api/v1/admin/documents/${id}/pages/${page}`, {
       method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ words }),
     }),
+  // The boards and classes parents may choose for a child ("Add child", "Change class").
+  enrolment: () => call<Enrolment>('/api/v1/admin/enrolment'),
+  saveEnrolment: (ticked: BoardClass[]) =>
+    call<Enrolment>('/api/v1/admin/enrolment', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ticked }) }),
   // A Mathematics book's printed questions, resolved by hand: the QUESTION only (text, choices),
   // never an answer.
   printedQuestions: (id: string) => call<PrintedQuestion[]>(`/api/v1/admin/documents/${id}/printed-questions`),

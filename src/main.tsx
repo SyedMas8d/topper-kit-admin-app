@@ -7,6 +7,7 @@ import { Layout } from './components/Layout';
 import { ChildCreditsPage } from './pages/ChildCreditsPage';
 import { CreditsPage } from './pages/CreditsPage';
 import { DocumentPage } from './pages/DocumentPage';
+import { EnrolmentPage } from './pages/EnrolmentPage';
 import { Documents } from './pages/Documents';
 import { Login } from './pages/Login';
 import { PageReview } from './pages/PageReview';
@@ -32,6 +33,7 @@ createRoot(document.getElementById('root')!).render(
         <Route path="/documents/:id/pages/:page" element={<Guarded><PageReview /></Guarded>} />
         <Route path="/documents/:id/printed" element={<Guarded><PrintedQuestions /></Guarded>} />
         <Route path="/usage" element={<Guarded><UsagePage /></Guarded>} />
+        <Route path="/boards" element={<Guarded><EnrolmentPage /></Guarded>} />
         <Route path="/parents" element={<Guarded><ParentsPage /></Guarded>} />
         <Route path="/credits" element={<Guarded><CreditsPage /></Guarded>} />
         <Route path="/credits/children/:id" element={<Guarded><ChildCreditsPage /></Guarded>} />

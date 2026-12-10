@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { api, subjectName } from '../api';
 import type { BookSummary, Doc, ImportWaiting } from '../api';
 import { Notice } from '../components/Layout';
@@ -69,7 +69,31 @@ export function Documents() {
     api.documents().then(setDocs).catch((err: Error) => setError(err.message));
   }, []);
 
-  const sorted = [...(docs ?? [])].sort(
+  // Filters, kept in the address: opening a book and coming back keeps them.
+  const [params, setParams] = useSearchParams();
+  const filter = { type: params.get('type') ?? '', board: params.get('board') ?? '', level: params.get('class') ?? '', subject: params.get('subject') ?? '', state: params.get('state') ?? '' };
+  function choose(key: string, value: string) {
+    const next = new URLSearchParams(params);
+    if (value) next.set(key, value);
+    else next.delete(key);
+    setParams(next, { replace: true });
+  }
+  const all = docs ?? [];
+  const boards = [...new Set(all.map((d) => d.board ?? ''))].filter(Boolean).sort();
+  const levels = [...new Set(all.map((d) => d.class_level ?? ''))].filter(Boolean).sort((a, b) => Number(a) - Number(b) || a.localeCompare(b));
+  const subjects = [...new Set(all.map((d) => d.subject))].sort((a, b) => subjectName(a).localeCompare(subjectName(b)));
+  const states = [...new Set(all.map((d) => stateOf(d).label))];
+  const shown = all.filter(
+    (d) =>
+      (!filter.type || (filter.type === 'papers' ? d.document_type === 'QUESTION_PAPER' : d.document_type !== 'QUESTION_PAPER')) &&
+      (!filter.board || d.board === filter.board) &&
+      (!filter.level || d.class_level === filter.level) &&
+      (!filter.subject || d.subject === filter.subject) &&
+      (!filter.state || stateOf(d).label === filter.state),
+  );
+  const filtered = Object.values(filter).some(Boolean);
+
+  const sorted = [...shown].sort(
     (a, b) => a.subject.localeCompare(b.subject) || a.document_type.localeCompare(b.document_type) || (a.exam_year ?? 0) - (b.exam_year ?? 0),
   );
 
@@ -87,11 +111,40 @@ export function Documents() {
         </div>
       </div>
       {error && <Notice tone="error">{error}</Notice>}
+      {all.length > 0 && (
+        <div className="row">
+          <select value={filter.type} onChange={(e) => choose('type', e.target.value)} aria-label="Type">
+            <option value="">Books and papers</option>
+            <option value="books">Textbooks</option>
+            <option value="papers">Question papers</option>
+          </select>
+          <select value={filter.board} onChange={(e) => choose('board', e.target.value)} aria-label="Board">
+            <option value="">Every board</option>
+            {boards.map((b) => <option key={b} value={b}>{b}</option>)}
+          </select>
+          <select value={filter.level} onChange={(e) => choose('class', e.target.value)} aria-label="Class">
+            <option value="">Every class</option>
+            {levels.map((c) => <option key={c} value={c}>Class {c}</option>)}
+          </select>
+          <select value={filter.subject} onChange={(e) => choose('subject', e.target.value)} aria-label="Subject">
+            <option value="">Every subject</option>
+            {subjects.map((s) => <option key={s} value={s}>{subjectName(s)}</option>)}
+          </select>
+          <select value={filter.state} onChange={(e) => choose('state', e.target.value)} aria-label="State">
+            <option value="">Any state</option>
+            {states.map((s) => <option key={s} value={s}>{s}</option>)}
+          </select>
+          <span className="muted small">{shown.length} of {all.length}</span>
+          {filtered && <button className="btn soft" onClick={() => setParams(new URLSearchParams(), { replace: true })}>Clear</button>}
+        </div>
+      )}
       <div className="card">
         {docs === null ? (
           <div className="muted">Loading…</div>
         ) : docs.length === 0 ? (
           <div className="muted">No documents yet. Upload a textbook to begin.</div>
+        ) : shown.length === 0 ? (
+          <div className="muted">No document matches these filters.</div>
         ) : (
           <table>
             <thead>
