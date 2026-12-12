@@ -176,11 +176,14 @@ export function DocumentPage() {
             {processed ? (
               <span className="row">
                 <span className="small">✓ {doc.chunk_count} passages</span>
-                {reading?.reads_from_image && (
-                  <button className="btn soft" disabled={busy !== null} onClick={() => act('process', () => api.process(doc.id), 'Processed again.')}>
-                    {busy === 'process' ? 'Processing…' : 'Process again'}
-                  </button>
-                )}
+                {/* Every book, not only one read from its page images: a book read from its PDF text is
+                    processed again after a fix to how books are read (Social Science's chapters,
+                    2026-12-12), then classified again. */}
+                <button className="btn soft" disabled={busy !== null}
+                  title="Read the book into its searchable passages again (after checking pages, or a fix to how books are read). Classify it again afterwards."
+                  onClick={() => act('process', () => api.process(doc.id), 'Processed again. Classify it again now, then its papers.')}>
+                  {busy === 'process' ? 'Processing… (a minute or two)' : 'Process again'}
+                </button>
               </span>
             ) : (
               <button className="btn" disabled={busy !== null} onClick={() => act('process', () => api.process(doc.id), 'Processed.')}>
