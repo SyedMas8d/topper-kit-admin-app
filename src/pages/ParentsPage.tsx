@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { api } from '../api';
-import type { Child, ParentsPage as Page } from '../api';
+import type { Child, ParentAccount, ParentsPage as Page } from '../api';
 import { Notice } from '../components/Layout';
 
 const PAGE_SIZE = 20;
@@ -35,6 +35,39 @@ function ChildLine({ child }: { child: Child }) {
   );
 }
 
+// Delete a whole account (cleanup, or a parent asking to be erased): the email typed again.
+function DeleteParent({ parent, onDeleted, onError }: { parent: ParentAccount; onDeleted: (email: string) => void; onError: (message: string) => void }) {
+  const [busy, setBusy] = useState(false);
+
+  async function remove() {
+    const children = parent.children.map((child) => child.name).join(', ');
+    const typed = window.prompt(
+      `Delete ${parent.email}'s whole account?\n\n` +
+        (children ? `Their children (${children}) are deleted too: profiles, progress and credits, paid ones included.\n` : '') +
+        `Their orders are deleted as well. This cannot be undone.\n\nType the parent's email to confirm:`,
+    );
+    if (typed === null) return;
+    if (typed.trim().toLowerCase() !== parent.email.trim().toLowerCase()) {
+      onError('The email did not match: nothing was deleted.');
+      return;
+    }
+    setBusy(true);
+    try {
+      await api.removeParent(parent.id, typed.trim());
+      onDeleted(parent.email);
+    } catch (err) {
+      onError((err as Error).message);
+      setBusy(false);
+    }
+  }
+
+  return (
+    <button className="btn danger" disabled={busy} onClick={remove}>
+      {busy ? 'Deleting…' : 'Delete'}
+    </button>
+  );
+}
+
 export function ParentsPage() {
   // The page and search live in the address, so a refresh or a shared link keeps them.
   const [params, setParams] = useSearchParams();
@@ -43,6 +76,9 @@ export function ParentsPage() {
   const [draft, setDraft] = useState(q);
   const [data, setData] = useState<Page | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  // Bumped after a deletion, so the list loads again.
+  const [reload, setReload] = useState(0);
 
   useEffect(() => {
     api
@@ -52,7 +88,7 @@ export function ParentsPage() {
         setError(null);
       })
       .catch((err: Error) => setError(err.message));
-  }, [page, q]);
+  }, [page, q, reload]);
 
   const pages = data ? Math.max(1, Math.ceil(data.total / PAGE_SIZE)) : 1;
   const go = (to: number, search = q) => setParams({ ...(search ? { q: search } : {}), ...(to > 1 ? { page: String(to) } : {}) });
@@ -85,6 +121,7 @@ export function ParentsPage() {
         </form>
       </div>
       {error && <Notice tone="error">{error}</Notice>}
+      {notice && <Notice tone="ok">{notice}</Notice>}
       <div className="card">
         {data === null ? (
           <div className="muted">Loading…</div>
@@ -99,6 +136,7 @@ export function ParentsPage() {
                 <th>Sign-in</th>
                 <th>Joined</th>
                 <th>Children</th>
+                <th />
               </tr>
             </thead>
             <tbody>
@@ -121,6 +159,20 @@ export function ParentsPage() {
                         {parent.children.map((child) => <ChildLine key={child.id} child={child} />)}
                       </div>
                     )}
+                  </td>
+                  <td>
+                    <DeleteParent
+                      parent={parent}
+                      onError={(message) => {
+                        setNotice(null);
+                        setError(message);
+                      }}
+                      onDeleted={(email) => {
+                        setError(null);
+                        setNotice(`${email}'s account was deleted.`);
+                        setReload((n) => n + 1);
+                      }}
+                    />
                   </td>
                 </tr>
               ))}

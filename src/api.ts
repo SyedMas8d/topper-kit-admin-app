@@ -7,6 +7,8 @@ const SERVER = 'tk-admin-server';
 export const SERVERS = {
   production: import.meta.env.VITE_PRODUCTION_API ?? 'https://api.topperkit.com',
   local: import.meta.env.VITE_LOCAL_API ?? 'http://localhost:8001',
+  // A test machine (e.g. the Instabox); offered on the login page only when set.
+  test: import.meta.env.VITE_TEST_API,
 };
 
 export const session = {
@@ -367,6 +369,10 @@ export const api = {
     call<{ grant_id: string; credits: number }>(`/api/v1/admin/credits/students/${studentId}/gift`, json({ credits, days, note })),
   parents: (page: number, pageSize: number, q: string) =>
     call<ParentsPage>(`/api/v1/admin/parents?page=${page}&page_size=${pageSize}${q ? `&q=${encodeURIComponent(q)}` : ''}`),
+  // A whole parent account: every child (progress, credits, profile), orders and the account.
+  // The server checks the typed email too (confirm), so nothing is deleted on a mismatch.
+  removeParent: (parentId: string, confirm: string) =>
+    call<void>(`/api/v1/admin/parents/${parentId}?confirm=${encodeURIComponent(confirm)}`, { method: 'DELETE' }),
 };
 
 export const SUBJECTS: Record<string, string> = {

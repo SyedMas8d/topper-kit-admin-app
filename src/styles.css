@@ -62,6 +62,8 @@ main.wrap { padding-top: 28px; padding-bottom: 60px; display: grid; gap: 20px; }
 .btn.danger { background: var(--red-soft); color: var(--red); }
 label.field { display: grid; gap: 6px; font-weight: 700; font-size: 13px; color: var(--ink-soft); }
 input, select { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; background: #fff; color: var(--ink); }
+/* A select is as wide as its longest option; in a grid field that pushes it out of the card. */
+select { min-width: 0; max-width: 100%; text-overflow: ellipsis; }
 input:focus, select:focus { outline: 3px solid var(--amber-soft); border-color: var(--amber); }
 .notice { border-radius: var(--radius); padding: 12px 14px; font-weight: 600; }
 .notice.error { background: var(--red-soft); color: var(--red); }

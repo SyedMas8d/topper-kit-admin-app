@@ -43,6 +43,7 @@ export function Login() {
           <select value={server} onChange={(e) => setServer(e.target.value)}>
             <option value={SERVERS.production}>Production · {SERVERS.production}</option>
             <option value={SERVERS.local}>Local · {SERVERS.local}</option>
+            {SERVERS.test && <option value={SERVERS.test}>Test · {SERVERS.test}</option>}
           </select>
         </label>
         <label className="field">
